@@ -1,3 +1,5 @@
+from pydantic import BaseModel
+from typing import Any
 import json
 import os
 import shutil
@@ -39,8 +41,52 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
+),
 
+class UploadResponse(BaseModel):
+    job_id: str
+    filename: str
+    size_bytes: int
+    message: str
+
+
+class FrameResponse(BaseModel):
+    timestamp: float
+    image: str
+    url: str
+
+
+class TranscriptSegment(BaseModel):
+    start: float
+    end: float
+    text: str
+
+
+class TranscriptResponse(BaseModel):
+    language_detected: str
+    language_probability: float
+    segments: list[TranscriptSegment]
+
+
+class StepResponse(BaseModel):
+    text: str
+    start_time: float
+    end_time: float
+    amount: Any | None
+    confidence: str
+    frame_image: str | None
+
+
+class ProcessResponse(BaseModel):
+    job_id: str
+    video: str
+    duration_seconds: float
+    audio: str
+    frames: list[FrameResponse]
+    transcript: TranscriptResponse | None
+    transcription_status: str
+    steps: list[StepResponse]
+    notes: list[str]
 
 def require_ffmpeg() -> None:
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -162,7 +208,7 @@ def health():
     }
 
 
-@app.post("/upload")
+@app.post("/upload", response_model=UploadResponse)
 async def upload_video(file: UploadFile = File(...)):
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in ALLOWED_VIDEO_EXTENSIONS:
@@ -197,7 +243,7 @@ async def upload_video(file: UploadFile = File(...)):
     }
 
 
-@app.post("/process/{job_id}")
+@app.post("/process/{job_id}", response_model=ProcessResponse)
 def process_video(job_id: str, frame_count: int = 8, transcribe: bool = True):
     require_ffmpeg()
     if frame_count < 1 or frame_count > 30:
@@ -298,7 +344,7 @@ def transcribe_local(job_id: str):
     return result
 
 
-@app.get("/result/{job_id}")
+@app.get("/result/{job_id}", response_model=ProcessResponse)
 def get_result(job_id: str):
     try:
         uuid.UUID(job_id)
