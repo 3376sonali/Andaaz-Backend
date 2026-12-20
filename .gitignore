@@ -7,3 +7,8 @@ videos/
 audio/
 frames/
 transcripts/
+.env.*
+*.pem
+*.key
+credentials.json
+secrets.json

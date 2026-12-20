@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 BASE = Path(__file__).resolve().parent
@@ -28,6 +29,13 @@ app = FastAPI(
     title="Andaaz Se Pipeline",
     description="Local video, audio, transcription and frame-processing API.",
     version="1.0.0",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://andaaz-se-1ny2.onrender.com"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
