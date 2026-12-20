@@ -21,7 +21,7 @@ for folder in (VIDEO_DIR, AUDIO_DIR, FRAME_DIR, TRANSCRIPT_DIR):
 
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm"}
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "500"))
-WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "small")
+WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "tiny")
 WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cpu")
 WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
 
@@ -74,32 +74,32 @@ def find_video(job_id: str) -> Path:
         raise HTTPException(status_code=404, detail="Video job not found.")
     return matches[0]
 
-
 def load_whisper_model():
     try:
         from faster_whisper import WhisperModel
     except ImportError:
         raise HTTPException(
             status_code=501,
-            detail="faster-whisper is missing. Run: python -m pip install faster-whisper",
+            detail="faster-whisper is missing.",
         )
-    # Cache the model so it is not reloaded for every API request.
+
     global _WHISPER_MODEL
+
     if _WHISPER_MODEL is None:
         try:
             _WHISPER_MODEL = WhisperModel(
                 WHISPER_MODEL_NAME,
-                device=WHISPER_DEVICE,
-                compute_type=WHISPER_COMPUTE_TYPE,
+                device="cpu",
+                compute_type="int8",
+                cpu_threads=1,
+                num_workers=1,
             )
         except Exception as exc:
             raise HTTPException(
                 status_code=500,
-                detail=(
-                    "Could not load Whisper model. The first run needs an internet "
-                    f"connection to download model files. Details: {exc}"
-                ),
+                detail=f"Could not load Whisper model: {exc}",
             )
+
     return _WHISPER_MODEL
 
 
@@ -110,11 +110,11 @@ def transcribe_audio(audio_path: Path) -> dict[str, Any]:
     model = load_whisper_model()
     try:
         segments, info = model.transcribe(
-            str(audio_path),
-            language=None,          # auto-detect Hindi, English, or another language
-            vad_filter=True,
-            beam_size=5,
-        )
+    str(audio_path),
+    language=None,
+    vad_filter=False,
+    beam_size=1,
+)
         segment_list = []
         for segment in segments:
             text = segment.text.strip()
