@@ -1,4 +1,4 @@
-# Andaaz Se — Local Pipeline (Person 2)
+# Andaaz Se — Local Pipeline 
 
 This version runs locally and does not require AWS credentials or an AWS account.
 It accepts a cooking video, extracts audio and representative frames with FFmpeg,
