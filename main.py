@@ -32,7 +32,10 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://andaaz-se-1ny2.onrender.com"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://andaaz-se-1ny2.onrender.com",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
