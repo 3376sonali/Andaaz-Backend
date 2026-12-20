@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+python-multipart
+boto3
+faster-whisper
+av==18.1.1
